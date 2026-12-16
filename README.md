@@ -16,8 +16,8 @@ Early work in progress.
 |---|---|
 | start.gg client (game and tournament lookups) | Working |
 | Postgres schema (players, tournaments, events, sets) | Working |
-| Ingestion of tournaments and sets from start.gg | Not started |
-| Player search and head-to-head API | Not started |
+| Ingestion of tournaments and sets from start.gg | Working |
+| Player search and head-to-head API | Working |
 | Web UI | Not started |
 
 ## Design
@@ -58,16 +58,36 @@ cd backend/MatchHistory.Api
 dotnet user-secrets set "StartGg:ApiToken" "<your token>"
 ```
 
-Apply the schema and run the API:
+Apply the schema:
 
 ```bash
 dotnet tool restore
 dotnet ef database update
+```
+
+Load data from start.gg. Start with a small trial run:
+
+```bash
+dotnet run -- ingest --max-tournament-pages 1 --max-events 20
+```
+
+Run `dotnet run -- ingest` without limits for the full history. That takes hours
+because start.gg limits request rates. It is safe to stop and re-run: finished
+events are skipped and nothing is duplicated. To catch up later, a few pages are
+enough, since tournaments are listed newest first.
+
+Run the API:
+
+```bash
 dotnet run
 ```
 
 Then try:
 
+- `http://localhost:5153/api/players?search=kula`: player search, tolerates typos
+- `http://localhost:5153/api/head-to-head?playerA=468616&playerB=2194385`: record
+  and sets between two players, using ids from the search. Add `minEntrants` to
+  ignore small events. DQs and sets without a winner are counted separately.
 - `http://localhost:5153/api/startgg/videogames?name=King of Fighters XV`
 - `http://localhost:5153/api/startgg/tournaments?videogameId=36963`
 
