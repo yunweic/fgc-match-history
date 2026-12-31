@@ -18,7 +18,8 @@ Early work in progress.
 | Postgres schema (players, tournaments, events, sets) | Working |
 | Ingestion of tournaments and sets from start.gg | Working |
 | Player search and head-to-head API | Working |
-| Web UI | Not started |
+| Web UI: pick two players, see their record | Working |
+| Web UI: list of sets, filters | Not started |
 
 ## Design
 
@@ -38,12 +39,12 @@ Early work in progress.
 
 - C# / ASP.NET Core (.NET 11)
 - EF Core with PostgreSQL 17
-- React + TypeScript (planned)
+- React + TypeScript, built with Vite
 
 ## Running locally
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), Docker, and
-a start.gg API token (create one in your start.gg developer settings).
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download),
+[Node.js](https://nodejs.org), Docker, and a start.gg API token (create one in your start.gg developer settings).
 
 Start the database:
 
@@ -90,5 +91,16 @@ Then try:
   ignore small events. DQs and sets without a winner are counted separately.
 - `http://localhost:5153/api/startgg/videogames?name=King of Fighters XV`
 - `http://localhost:5153/api/startgg/tournaments?videogameId=36963`
+
+Run the web page, in a second terminal while the API is running:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open `http://localhost:5173`. The dev server forwards `/api` calls to the
+API on port 5153. Run the UI tests with `npm test`.
 
 The database credentials in `docker-compose.yml` are for local development only.
