@@ -44,7 +44,7 @@ function show(changes: Partial<HeadToHead> = {}, minEntrants = 0) {
   return { onShowAll }
 }
 
-const cells = () => screen.getAllByRole('cell').map((cell) => cell.textContent.replaceAll('\u00a0', ' '))
+const cells = () => screen.getAllByRole('cell').map((cell) => cell.textContent)
 
 afterEach(cleanup)
 

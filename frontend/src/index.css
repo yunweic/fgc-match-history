@@ -76,7 +76,8 @@ td {
   vertical-align: top;
 }
 
-.date {
+.date,
+.set-score {
   white-space: nowrap;
 }
 

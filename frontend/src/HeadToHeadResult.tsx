@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { HeadToHead, HeadToHeadSet, PlayerRef } from './api'
 
 interface Props {
@@ -99,15 +100,21 @@ function describeEvent(set: HeadToHeadSet): string {
 }
 
 /** e.g. "Kula won 3 – 1". The winner's score comes first; some sets have no score. */
-function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerRef): string {
+function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerRef): ReactNode {
   const aWon = set.winnerId === playerA.id
   const winner = aWon ? playerA : playerB
   if (set.playerAScore === null || set.playerBScore === null) return `${winner.gamerTag} won`
   const [won, lost] = aWon
     ? [set.playerAScore, set.playerBScore]
     : [set.playerBScore, set.playerAScore]
-  // \u00a0 is a space that never wraps, so the score stays on one line.
-  return `${winner.gamerTag} won ${won}\u00a0–\u00a0${lost}`
+  return (
+    <>
+      {winner.gamerTag} won{' '}
+      <span className="set-score">
+        {won} – {lost}
+      </span>
+    </>
+  )
 }
 
 /** e.g. "Not counted: 5 disqualifications, 1 set with no recorded winner." */
