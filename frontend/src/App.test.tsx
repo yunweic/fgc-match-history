@@ -58,6 +58,9 @@ const box = (label: string) => screen.getByRole<HTMLInputElement>('combobox', { 
 
 const filter = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Event size' })
 
+const venue = () =>
+  screen.getByRole<HTMLSelectElement>('combobox', { name: 'Online or offline' })
+
 async function pick(label: string, name: string) {
   await userEvent.click(box(label))
   await userEvent.keyboard(name)
@@ -162,7 +165,7 @@ describe('matchup page', () => {
     render(<App />)
     await userEvent.selectOptions(filter(), '64+ entrants')
     expect(await screen.findByText(/Only counting events with 64\+ entrants/)).toBeTruthy()
-    expect(getHeadToHead).toHaveBeenLastCalledWith(1, 2, 64, expect.anything())
+    expect(getHeadToHead).toHaveBeenLastCalledWith(1, 2, { minEntrants: 64, venue: 'all' }, expect.anything())
     expect(window.location.search).toBe('?a=1&b=2&min=64')
   })
 
@@ -263,7 +266,40 @@ describe('matchup page', () => {
     render(<App />)
     await userEvent.selectOptions(filter(), '32+ entrants')
     expect(await screen.findByText(/Only counting events with 32\+ entrants/)).toBeTruthy()
-    expect(getPlayerSets).toHaveBeenLastCalledWith(1, 32, expect.anything())
+    expect(getPlayerSets).toHaveBeenLastCalledWith(1, { minEntrants: 32, venue: 'all' }, expect.anything())
     expect(window.location.search).toBe('?a=1&min=32')
+  })
+
+  test('offline only applies to the head-to-head and goes in the address', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2&min=32')
+    render(<App />)
+    await userEvent.selectOptions(venue(), 'Offline only')
+    expect(await screen.findByText(/Only counting offline events with 32\+ entrants/)).toBeTruthy()
+    const filters = { minEntrants: 32, venue: 'offline' }
+    expect(getHeadToHead).toHaveBeenLastCalledWith(1, 2, filters, expect.anything())
+    expect(window.location.search).toBe('?a=1&b=2&min=32&events=offline')
+  })
+
+  test('opening a shared link with online only applies it to one player', async () => {
+    window.history.replaceState(null, '', '/?a=1&events=online')
+    render(<App />)
+    await screen.findByText(/Only counting online events/)
+    expect(venue().value).toBe('online')
+    const filters = { minEntrants: 0, venue: 'online' }
+    expect(getPlayerSets).toHaveBeenLastCalledWith(1, filters, expect.anything())
+  })
+
+  test('Show all events turns off both filters', async () => {
+    window.history.replaceState(null, '', '/?a=1&min=32&events=offline')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Show all events' }))
+    expect(window.location.search).toBe('?a=1')
+    expect([filter().value, venue().value]).toEqual(['0', 'all'])
+  })
+
+  test('an unknown online/offline value in a link means both', () => {
+    window.history.replaceState(null, '', '/?a=1&events=abc')
+    render(<App />)
+    expect(venue().value).toBe('all')
   })
 })

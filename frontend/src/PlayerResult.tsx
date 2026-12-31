@@ -1,18 +1,19 @@
 import type { PlayerRef, PlayerSet, PlayerSets } from './api'
+import type { Filters } from './matchup'
 import { EventCells, FilterNote, NotCounted, SetCount } from './SetDetails'
 
 interface Props {
   result: PlayerSets
   side: 'a' | 'b' // which box the player is in, for their colour
-  minEntrants: number // the filter the result was loaded with; 0 = all events
+  filters: Filters // the filters the result was loaded with
   onShowAll: () => void
   onPickOpponent: (opponent: PlayerRef) => void
 }
 
 /** One player's record against everyone, and their recent sets. */
-export default function PlayerResult({ result, side, minEntrants, onShowAll, onPickOpponent }: Props) {
+export default function PlayerResult({ result, side, filters, onShowAll, onPickOpponent }: Props) {
   const { player, sets, totalSets } = result
-  const filterNote = <FilterNote minEntrants={minEntrants} onShowAll={onShowAll} />
+  const filterNote = <FilterNote filters={filters} onShowAll={onShowAll} />
   const notCounted = <NotCounted dqs={result.dqsExcluded} noWinner={result.noWinnerExcluded} />
 
   if (totalSets === 0) {

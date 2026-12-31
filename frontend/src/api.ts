@@ -1,4 +1,5 @@
 // Types mirror the records in backend/MatchHistory.Api/Lookup/LookupEndpoints.cs.
+import type { Filters } from './matchup'
 
 export interface PlayerRef {
   id: number
@@ -72,24 +73,28 @@ export function searchPlayers(search: string, signal?: AbortSignal) {
   return getJson<PlayerSummary[]>(`/api/players?${query}`, signal)
 }
 
+function filterQuery({ minEntrants, venue }: Filters): URLSearchParams {
+  const query = new URLSearchParams({ minEntrants: String(minEntrants) })
+  if (venue !== 'all') query.set('online', String(venue === 'online'))
+  return query
+}
+
 export function getPlayerSets(
   player: number,
-  minEntrants: number, // 0 = all events
+  filters: Filters,
   signal?: AbortSignal,
 ) {
-  return getJson<PlayerSets>(`/api/players/${player}/sets?minEntrants=${minEntrants}`, signal)
+  return getJson<PlayerSets>(`/api/players/${player}/sets?${filterQuery(filters)}`, signal)
 }
 
 export function getHeadToHead(
   playerA: number,
   playerB: number,
-  minEntrants: number, // 0 = all events
+  filters: Filters,
   signal?: AbortSignal,
 ) {
-  const query = new URLSearchParams({
-    playerA: String(playerA),
-    playerB: String(playerB),
-    minEntrants: String(minEntrants),
-  })
+  const query = filterQuery(filters)
+  query.set('playerA', String(playerA))
+  query.set('playerB', String(playerB))
   return getJson<HeadToHead>(`/api/head-to-head?${query}`, signal)
 }
