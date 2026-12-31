@@ -1,0 +1,124 @@
+import { act, cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { getHeadToHead, searchPlayers, type HeadToHead } from './api'
+import App from './App'
+
+vi.mock('./api')
+
+const kula = { id: 1, gamerTag: 'Kula', prefix: null, setCount: 10 }
+const rino = { id: 2, gamerTag: 'RINO', prefix: null, setCount: 20 }
+const lokof = { id: 3, gamerTag: 'Lokof', prefix: null, setCount: 30 }
+const everyone = [kula, rino, lokof]
+
+// Player 1 always wins 5 – 3 in these tests.
+function headToHead(a: number, b: number): HeadToHead {
+  return {
+    playerA: everyone.find((p) => p.id === a)!,
+    playerB: everyone.find((p) => p.id === b)!,
+    totalSets: 8,
+    playerAWins: 5,
+    playerBWins: 3,
+    dqsExcluded: 0,
+    noWinnerExcluded: 0,
+    lastMet: null,
+    sets: [],
+  }
+}
+
+const box = (label: string) => screen.getByRole<HTMLInputElement>('combobox', { name: label })
+
+async function pick(label: string, name: string) {
+  await userEvent.click(box(label))
+  await userEvent.keyboard(name)
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(name) }))
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/')
+  vi.mocked(searchPlayers)
+    .mockReset()
+    .mockImplementation(async (text) => everyone.filter((p) => p.gamerTag === text))
+  vi.mocked(getHeadToHead)
+    .mockReset()
+    .mockImplementation(async (a, b) => headToHead(a, b))
+})
+afterEach(cleanup)
+
+describe('matchup page', () => {
+  test('asks for two players before anything is picked', () => {
+    render(<App />)
+    expect(screen.getByText('Pick two players to see their record.')).toBeTruthy()
+    expect(getHeadToHead).not.toHaveBeenCalled()
+  })
+
+  test('picking both players shows the score and puts them in the address', async () => {
+    render(<App />)
+    await pick('Player 1', 'Kula')
+    await pick('Player 2', 'RINO')
+    expect(await screen.findByText('Kula 5 – 3 RINO')).toBeTruthy()
+    expect(window.location.search).toBe('?a=1&b=2')
+  })
+
+  test('opening a shared link shows the score and fills in both names', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2')
+    render(<App />)
+    expect(await screen.findByText('Kula 5 – 3 RINO')).toBeTruthy()
+    expect(box('Player 1').value).toBe('Kula')
+    expect(box('Player 2').value).toBe('RINO')
+  })
+
+  test('Back returns to the previous matchup', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2')
+    render(<App />)
+    await screen.findByText('Kula 5 – 3 RINO')
+    await pick('Player 2', 'Lokof')
+    await screen.findByText('Kula 5 – 3 Lokof')
+    act(() => window.history.back())
+    expect(await screen.findByText('Kula 5 – 3 RINO')).toBeTruthy()
+    expect(box('Player 2').value).toBe('RINO')
+  })
+
+  test('typing right after a pick replaces the name instead of adding to it', async () => {
+    render(<App />)
+    await userEvent.click(box('Player 1'))
+    await userEvent.keyboard('Kula')
+    await screen.findByRole('option')
+    await userEvent.keyboard('{Enter}')
+    expect(box('Player 1').value).toBe('Kula')
+    await userEvent.keyboard('RINO')
+    expect(box('Player 1').value).toBe('RINO')
+  })
+
+  test('clicking a box that shows a picked player lets you type over the name', async () => {
+    render(<App />)
+    await pick('Player 1', 'Kula')
+    await userEvent.click(box('Player 1'))
+    await userEvent.keyboard('RINO')
+    expect(box('Player 1').value).toBe('RINO')
+  })
+
+  test('hides the old score while a new matchup loads', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2')
+    render(<App />)
+    await screen.findByText('Kula 5 – 3 RINO')
+    vi.mocked(getHeadToHead).mockReturnValue(new Promise(() => {})) // never answers
+    await pick('Player 2', 'Lokof')
+    expect(screen.getByText('Loading…')).toBeTruthy()
+    expect(screen.queryByText('Kula 5 – 3 RINO')).toBeNull()
+  })
+
+  test('shows the message from the API when the matchup is not possible', async () => {
+    vi.mocked(getHeadToHead).mockRejectedValue(new Error('Choose two different players.'))
+    render(<App />)
+    await pick('Player 1', 'Kula')
+    await pick('Player 2', 'Kula')
+    expect(await screen.findByText('Choose two different players.')).toBeTruthy()
+  })
+
+  test.each(['?a=1', '?a=1&b=abc', '?a=-1&b=2'])('ignores a broken link: %s', (link) => {
+    window.history.replaceState(null, '', `/${link}`)
+    render(<App />)
+    expect(screen.getByText('Pick two players to see their record.')).toBeTruthy()
+  })
+})

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { searchPlayers, type PlayerRef, type PlayerSummary } from './api'
 
 const MIN_LENGTH = 2 // the API rejects shorter searches
@@ -23,6 +23,7 @@ export default function PlayerSearch({ label, player, onPick }: Props) {
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [highlighted, setHighlighted] = useState(0)
   const listId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const search = typed?.trim() ?? ''
   const isSearching = search.length >= MIN_LENGTH
@@ -46,6 +47,12 @@ export default function PlayerSearch({ label, player, onPick }: Props) {
       controller.abort()
     }
   }, [search, isSearching])
+
+  // While the box shows a picked player, keep the name selected so typing replaces it.
+  useEffect(() => {
+    const input = inputRef.current
+    if (typed === null && input && document.activeElement === input) input.select()
+  }, [typed, player])
 
   const current = isSearching && outcome?.search === search ? outcome : null
   const options = current?.players ?? []
@@ -90,6 +97,7 @@ export default function PlayerSearch({ label, player, onPick }: Props) {
       <label>
         {label}
         <input
+          ref={inputRef}
           type="text"
           role="combobox"
           aria-autocomplete="list"
@@ -102,6 +110,13 @@ export default function PlayerSearch({ label, player, onPick }: Props) {
           value={typed ?? player?.gamerTag ?? ''}
           onChange={(event) => setTyped(event.target.value)}
           onFocus={(event) => event.target.select()}
+          onMouseDown={(event) => {
+            // The browser would place a cursor inside the picked name, so typing would add to it.
+            if (typed !== null) return
+            event.preventDefault()
+            event.currentTarget.focus()
+            event.currentTarget.select()
+          }}
           onBlur={close}
           onKeyDown={handleKeyDown}
         />

@@ -18,3 +18,59 @@ main {
   font-size: 2rem;
   font-weight: 700;
 }
+
+.matchup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.player-search {
+  position: relative;
+}
+
+.player-search input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+/* Floats over the page so the score does not jump while typing. */
+.suggestions {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid GrayText;
+  background: Canvas;
+}
+
+ul.suggestions {
+  padding: 0;
+  list-style: none;
+}
+
+.suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.suggestions li[aria-selected='true'] {
+  background: color-mix(in srgb, Highlight 25%, Canvas);
+}
+
+.suggestions li > :last-child {
+  flex-shrink: 0;
+}
+
+.muted {
+  opacity: 0.7;
+}
