@@ -1,7 +1,25 @@
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  --background: #101318;
+  --surface: #1a1f27;
+  --line: #323a46;
+  --text: #eceff4;
+  --muted: #9aa4b2;
+  --player-a: #ff5a4d; /* player 1 is red everywhere */
+  --player-b: #4da3ff; /* player 2 is blue everywhere */
+  --offline: #ffd34d;
+  --condensed: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+
+  color-scheme: dark;
+  font-family: Barlow, system-ui, sans-serif;
   line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
@@ -9,103 +27,43 @@ body {
 }
 
 main {
-  max-width: 48rem;
+  max-width: 60rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 2rem 1.25rem 4rem;
 }
 
-.filter {
-  display: block;
-  margin-top: 1rem;
-}
-
-.filter select,
-.filter-note button {
-  font: inherit;
-}
-
-.score ~ .filter-note {
-  text-align: center;
-}
-
-.result {
-  margin-top: 2rem;
-}
-
-/* Names on the outside, numbers always in the middle. */
-.score {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 1rem;
+h1 {
   margin: 0;
-  font-size: clamp(1.25rem, 5vw, 2rem);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
+  font: 700 1.75rem / 1.2 var(--condensed);
 }
 
-.score > :first-child {
-  text-align: right;
+h1 + p {
+  margin: 0.25rem 0 1.5rem;
 }
 
-.score .numbers {
-  font-size: 2em;
-  white-space: nowrap;
+.muted {
+  color: var(--muted);
 }
 
-.last-met {
-  margin: 0.5rem 0 2rem;
-  text-align: center;
+.player-a {
+  color: var(--player-a);
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
+.player-b {
+  color: var(--player-b);
 }
 
-caption {
-  padding-bottom: 0.5rem;
-  text-align: left;
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
-th,
-td {
-  padding: 0.5rem 0.75rem 0.5rem 0;
-  border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
-  text-align: left;
-  vertical-align: top;
+/* Inside the box, so it does not touch the label above. */
+.player-search input:focus-visible {
+  outline-offset: -2px;
 }
 
-.date,
-.set-score {
-  white-space: nowrap;
-}
-
-.tournament {
-  overflow-wrap: anywhere;
-}
-
-/* On phones each set becomes a small block instead of a squeezed table row. */
-@media (max-width: 40rem) {
-  thead {
-    display: none;
-  }
-
-  tr,
-  td {
-    display: block;
-  }
-
-  tr {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
-  }
-
-  td {
-    padding: 0;
-    border: 0;
-  }
-}
+/* Player search */
 
 .matchup {
   display: grid;
@@ -118,23 +76,38 @@ td {
 }
 
 .player-search input {
-  box-sizing: border-box;
   width: 100%;
   padding: 0.5rem 0.75rem;
+  border: 0;
+  border-bottom: 3px solid var(--player-a);
+  border-radius: 4px;
   font: inherit;
   font-size: 1.25rem;
+  font-weight: 600;
+  color: inherit;
+  background: var(--surface);
+}
+
+.player-search:last-child input {
+  border-color: var(--player-b);
+}
+
+.player-search input::placeholder {
+  font-weight: 400;
+  color: var(--muted);
 }
 
 /* Floats over the page so the score does not jump while typing. */
 .suggestions {
   position: absolute;
   z-index: 1;
-  box-sizing: border-box;
   width: 100%;
   margin: 0.25rem 0 0;
   padding: 0.5rem 0.75rem;
-  border: 1px solid GrayText;
-  background: Canvas;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 50%);
 }
 
 ul.suggestions {
@@ -152,13 +125,215 @@ ul.suggestions {
 }
 
 .suggestions li[aria-selected='true'] {
-  background: color-mix(in srgb, Highlight 25%, Canvas);
+  background: var(--line);
 }
 
 .suggestions li > :last-child {
   flex-shrink: 0;
 }
 
-.muted {
-  opacity: 0.7;
+/* Event size filter */
+
+.filter {
+  display: block;
+  margin-top: 1rem;
+}
+
+.filter select,
+.filter-note button {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+
+.filter-note button {
+  margin-left: 0.25rem;
+  cursor: pointer;
+}
+
+.filter-note button:hover {
+  background: var(--line);
+}
+
+/* Result */
+
+.result {
+  margin-top: 1.5rem;
+}
+
+/* Scoreboard: names on the outside, numbers always in the middle. */
+.score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  margin: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  font: 800 2.5rem / 1.1 var(--condensed);
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}
+
+.score > * {
+  display: flex;
+  align-items: center;
+  padding: 1rem 1.25rem;
+}
+
+.score > :first-child {
+  justify-content: flex-end;
+  text-align: right;
+  background: linear-gradient(to left, rgb(255 90 77 / 22%), transparent);
+}
+
+.score > :last-child {
+  background: linear-gradient(to right, rgb(77 163 255 / 22%), transparent);
+}
+
+.score .numbers {
+  gap: 0.2em;
+  justify-content: center;
+  font-size: 5rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--muted);
+  background: #080a0d;
+}
+
+.last-met,
+.score ~ .filter-note {
+  margin: 0.75rem 0 0;
+  text-align: center;
+}
+
+.last-met {
+  color: var(--muted);
+}
+
+table {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.5rem;
+  text-align: left;
+  color: var(--muted);
+}
+
+th,
+td {
+  padding: 0.6rem 1rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font: 700 1.05rem / 1.5 var(--condensed);
+  color: var(--muted);
+}
+
+th:last-child,
+td:last-child {
+  min-width: 9rem;
+  padding-right: 0;
+  overflow-wrap: anywhere;
+}
+
+.date,
+.set-score {
+  white-space: nowrap;
+}
+
+.date {
+  color: var(--muted);
+}
+
+.tournament {
+  overflow-wrap: anywhere;
+}
+
+.tournament a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tournament a:hover {
+  text-decoration: underline;
+}
+
+.tag {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0 0.45em;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--line);
+}
+
+.tag.offline {
+  font-weight: 600;
+  color: var(--background);
+  background: var(--offline);
+}
+
+.winner,
+.set-score {
+  font: 700 1.2rem / 1.25 var(--condensed);
+}
+
+@media (max-width: 40rem) {
+  /* Names above the numbers, so they have room. */
+  .score {
+    grid-template: 'a b' auto 'numbers numbers' auto / 1fr 1fr;
+    font-size: 1.75rem;
+  }
+
+  .score > * {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .score > :first-child {
+    grid-area: a;
+    justify-content: flex-start;
+    text-align: left;
+    background: linear-gradient(to right, rgb(255 90 77 / 22%), transparent);
+  }
+
+  .score > :last-child {
+    grid-area: b;
+    justify-content: flex-end;
+    text-align: right;
+    background: linear-gradient(to left, rgb(77 163 255 / 22%), transparent);
+  }
+
+  .score .numbers {
+    grid-area: numbers;
+    font-size: 4rem;
+  }
+
+  /* Each set becomes a small block instead of a squeezed table row. */
+  thead {
+    display: none;
+  }
+
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td {
+    padding: 0;
+    border: 0;
+  }
 }

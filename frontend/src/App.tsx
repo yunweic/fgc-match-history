@@ -65,7 +65,7 @@ export default function App() {
   return (
     <main>
       <h1>FGC Match History</h1>
-      <p>The King of Fighters XV head-to-head records</p>
+      <p className="muted">The King of Fighters XV head-to-head records</p>
       <div className="matchup">
         <PlayerSearch
           label="Player 1"

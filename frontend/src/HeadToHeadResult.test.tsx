@@ -58,7 +58,7 @@ describe('head-to-head result', () => {
   test('shows tournament, event, online, entrants, round and score for a set', () => {
     show()
     expect(cells().slice(1)).toEqual([
-      'KINO 149KOF XV Singles · Online · 20 entrants',
+      'KINO 149Online 20 entrants · KOF XV Singles',
       'Grand Final',
       'Kula won 3 – 1',
     ])
@@ -69,6 +69,15 @@ describe('head-to-head result', () => {
     expect(cells()[3]).toBe('RINO won 2 – 0')
   })
 
+  test('shows each winner in their own colour: player 1 red, player 2 blue', () => {
+    show({ sets: [kulaWin, { ...kulaWin, id: 101, winnerId: 2 }] })
+    const winners = [...document.querySelectorAll('td .winner')]
+    expect(winners.map((w) => [w.textContent, w.classList.contains('player-a')])).toEqual([
+      ['Kula', true],
+      ['RINO', false],
+    ])
+  })
+
   test('shows only the winner when no score was recorded', () => {
     show({ sets: [{ ...kulaWin, playerAScore: null, playerBScore: null }] })
     expect(cells()[3]).toBe('Kula won')
@@ -76,7 +85,7 @@ describe('head-to-head result', () => {
 
   test('leaves out the entrant count when it is unknown', () => {
     show({ sets: [{ ...kulaWin, eventEntrants: null, isOnline: false }] })
-    expect(cells()[1]).toBe('KINO 149KOF XV Singles · Offline')
+    expect(cells()[1]).toBe('KINO 149Offline KOF XV Singles')
   })
 
   test('links the tournament to its start.gg page', () => {
