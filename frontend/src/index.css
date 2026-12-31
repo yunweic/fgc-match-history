@@ -14,6 +14,20 @@ main {
   padding: 2rem 1rem;
 }
 
+.filter {
+  display: block;
+  margin-top: 1rem;
+}
+
+.filter select,
+.filter-note button {
+  font: inherit;
+}
+
+.score ~ .filter-note {
+  text-align: center;
+}
+
 .result {
   margin-top: 2rem;
 }
@@ -62,7 +76,8 @@ td {
   vertical-align: top;
 }
 
-.date {
+.date,
+.set-score {
   white-space: nowrap;
 }
 

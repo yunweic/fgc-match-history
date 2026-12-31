@@ -1,9 +1,26 @@
+import type { ReactNode } from 'react'
 import type { HeadToHead, HeadToHeadSet, PlayerRef } from './api'
 
+interface Props {
+  result: HeadToHead
+  minEntrants: number // the filter the result was loaded with; 0 = all events
+  onShowAll: () => void
+}
+
 /** The full record between two players: big score, when they last met, and the sets. */
-export default function HeadToHeadResult({ result }: { result: HeadToHead }) {
+export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Props) {
   const { playerA, playerB, sets, totalSets } = result
   const excluded = describeExcluded(result)
+
+  // Never let a filtered score pass for the full record.
+  const filterNote = minEntrants > 0 && (
+    <p className="filter-note">
+      Only counting events with {minEntrants}+ entrants.{' '}
+      <button type="button" onClick={onShowAll}>
+        Show all events
+      </button>
+    </p>
+  )
 
   if (totalSets === 0) {
     return (
@@ -11,7 +28,9 @@ export default function HeadToHeadResult({ result }: { result: HeadToHead }) {
         <h2>
           No sets found between {playerA.gamerTag} and {playerB.gamerTag}
         </h2>
-        <p>They may still have met at an event that is not on start.gg or not loaded here.</p>
+        {filterNote || (
+          <p>They may still have met at an event that is not on start.gg or not loaded here.</p>
+        )}
         {excluded && <p className="muted">{excluded}</p>}
       </section>
     )
@@ -26,7 +45,13 @@ export default function HeadToHeadResult({ result }: { result: HeadToHead }) {
         </span>{' '}
         <span>{playerB.gamerTag}</span>
       </h2>
-      {result.lastMet && <p className="last-met">Last met {formatDate(result.lastMet)}</p>}
+      {result.lastMet && (
+        <p className="last-met">
+          {minEntrants > 0 ? 'Last met at an event this size: ' : 'Last met '}
+          {formatDate(result.lastMet)}
+        </p>
+      )}
+      {filterNote}
 
       <table>
         <caption>
@@ -75,15 +100,21 @@ function describeEvent(set: HeadToHeadSet): string {
 }
 
 /** e.g. "Kula won 3 – 1". The winner's score comes first; some sets have no score. */
-function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerRef): string {
+function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerRef): ReactNode {
   const aWon = set.winnerId === playerA.id
   const winner = aWon ? playerA : playerB
   if (set.playerAScore === null || set.playerBScore === null) return `${winner.gamerTag} won`
   const [won, lost] = aWon
     ? [set.playerAScore, set.playerBScore]
     : [set.playerBScore, set.playerAScore]
-  // \u00a0 is a space that never wraps, so the score stays on one line.
-  return `${winner.gamerTag} won ${won}\u00a0–\u00a0${lost}`
+  return (
+    <>
+      {winner.gamerTag} won{' '}
+      <span className="set-score">
+        {won} – {lost}
+      </span>
+    </>
+  )
 }
 
 /** e.g. "Not counted: 5 disqualifications, 1 set with no recorded winner." */

@@ -51,7 +51,16 @@ export function searchPlayers(search: string, signal?: AbortSignal) {
   return getJson<PlayerSummary[]>(`/api/players?${query}`, signal)
 }
 
-export function getHeadToHead(playerA: number, playerB: number, signal?: AbortSignal) {
-  const query = new URLSearchParams({ playerA: String(playerA), playerB: String(playerB) })
+export function getHeadToHead(
+  playerA: number,
+  playerB: number,
+  minEntrants: number, // 0 = all events
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({
+    playerA: String(playerA),
+    playerB: String(playerB),
+    minEntrants: String(minEntrants),
+  })
   return getJson<HeadToHead>(`/api/head-to-head?${query}`, signal)
 }
