@@ -18,8 +18,8 @@ Early work in progress.
 | Postgres schema (players, tournaments, events, sets) | Working |
 | Ingestion of tournaments and sets from start.gg | Working |
 | Player search and head-to-head API | Working |
-| Web UI: pick two players, see their record | Working |
-| Web UI: list of sets, filters | Not started |
+| Web UI: pick two players, see their record and recent sets | Working |
+| Web UI: filters | Not started |
 
 ## Design
 

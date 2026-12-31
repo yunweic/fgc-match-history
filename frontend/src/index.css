@@ -14,9 +14,82 @@ main {
   padding: 2rem 1rem;
 }
 
+.result {
+  margin-top: 2rem;
+}
+
+/* Names on the outside, numbers always in the middle. */
 .score {
-  font-size: 2rem;
-  font-weight: 700;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.score > :first-child {
+  text-align: right;
+}
+
+.score .numbers {
+  font-size: 2em;
+  white-space: nowrap;
+}
+
+.last-met {
+  margin: 0.5rem 0 2rem;
+  text-align: center;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 0.5rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+  text-align: left;
+  vertical-align: top;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.tournament {
+  overflow-wrap: anywhere;
+}
+
+/* On phones each set becomes a small block instead of a squeezed table row. */
+@media (max-width: 40rem) {
+  thead {
+    display: none;
+  }
+
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+  }
+
+  td {
+    padding: 0;
+    border: 0;
+  }
 }
 
 .matchup {

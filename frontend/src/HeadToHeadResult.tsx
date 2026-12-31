@@ -1,0 +1,99 @@
+import type { HeadToHead, HeadToHeadSet, PlayerRef } from './api'
+
+/** The full record between two players: big score, when they last met, and the sets. */
+export default function HeadToHeadResult({ result }: { result: HeadToHead }) {
+  const { playerA, playerB, sets, totalSets } = result
+  const excluded = describeExcluded(result)
+
+  if (totalSets === 0) {
+    return (
+      <section className="result">
+        <h2>
+          No sets found between {playerA.gamerTag} and {playerB.gamerTag}
+        </h2>
+        <p>They may still have met at an event that is not on start.gg or not loaded here.</p>
+        {excluded && <p className="muted">{excluded}</p>}
+      </section>
+    )
+  }
+
+  return (
+    <section className="result">
+      <h2 className="score">
+        <span>{playerA.gamerTag}</span>{' '}
+        <span className="numbers">
+          {result.playerAWins} – {result.playerBWins}
+        </span>{' '}
+        <span>{playerB.gamerTag}</span>
+      </h2>
+      {result.lastMet && <p className="last-met">Last met {formatDate(result.lastMet)}</p>}
+
+      <table>
+        <caption>
+          {sets.length < totalSets
+            ? `Showing the ${sets.length} most recent of ${totalSets} sets`
+            : `${totalSets} ${totalSets === 1 ? 'set' : 'sets'}, most recent first`}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Tournament</th>
+            <th scope="col">Round</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sets.map((set) => (
+            <tr key={set.id}>
+              <td className="date">{set.completedAt ? formatDate(set.completedAt) : 'Unknown'}</td>
+              <td className="tournament">
+                <a href={`https://www.start.gg/${set.tournamentSlug}`} target="_blank" rel="noreferrer">
+                  {set.tournament}
+                </a>
+                <div className="muted">{describeEvent(set)}</div>
+              </td>
+              <td>{set.round}</td>
+              <td>{describeWinner(set, playerA, playerB)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {excluded && <p className="muted">{excluded}</p>}
+    </section>
+  )
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en', { dateStyle: 'medium' })
+}
+
+/** e.g. "KOF XV Singles · Online · 20 entrants" */
+function describeEvent(set: HeadToHeadSet): string {
+  const parts = [set.event, set.isOnline ? 'Online' : 'Offline']
+  if (set.eventEntrants !== null) parts.push(`${set.eventEntrants} entrants`)
+  return parts.join(' · ')
+}
+
+/** e.g. "Kula won 3 – 1". The winner's score comes first; some sets have no score. */
+function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerRef): string {
+  const aWon = set.winnerId === playerA.id
+  const winner = aWon ? playerA : playerB
+  if (set.playerAScore === null || set.playerBScore === null) return `${winner.gamerTag} won`
+  const [won, lost] = aWon
+    ? [set.playerAScore, set.playerBScore]
+    : [set.playerBScore, set.playerAScore]
+  // \u00a0 is a space that never wraps, so the score stays on one line.
+  return `${winner.gamerTag} won ${won}\u00a0–\u00a0${lost}`
+}
+
+/** e.g. "Not counted: 5 disqualifications, 1 set with no recorded winner." */
+function describeExcluded({ dqsExcluded, noWinnerExcluded }: HeadToHead): string | null {
+  const parts: string[] = []
+  if (dqsExcluded > 0) {
+    parts.push(`${dqsExcluded} ${dqsExcluded === 1 ? 'disqualification' : 'disqualifications'}`)
+  }
+  if (noWinnerExcluded > 0) {
+    parts.push(`${noWinnerExcluded} ${noWinnerExcluded === 1 ? 'set' : 'sets'} with no recorded winner`)
+  }
+  return parts.length > 0 ? `Not counted: ${parts.join(', ')}.` : null
+}
