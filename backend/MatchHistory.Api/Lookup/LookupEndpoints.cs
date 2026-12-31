@@ -60,10 +60,11 @@ public static class LookupEndpoints
     /// Every decided set between two players, e.g. /api/head-to-head?playerA=1&amp;playerB=2
     /// Disqualifications and sets with no recorded winner are excluded and counted separately.
     /// minEntrants filters out small events at query time (everything is stored).
+    /// online=true keeps only online tournaments, online=false only offline ones.
     /// </summary>
     private static async Task<IResult> GetHeadToHeadAsync(
         long playerA, long playerB, MatchHistoryDbContext db, CancellationToken ct,
-        int minEntrants = 0, int limit = 20)
+        int minEntrants = 0, bool? online = null, int limit = 20)
     {
         if (playerA == playerB)
         {
@@ -86,6 +87,7 @@ public static class LookupEndpoints
         var rows = await db.Sets
             .Where(s => s.PlayerAId == lowId && s.PlayerBId == highId)
             .Where(s => minEntrants <= 0 || s.Event.NumEntrants >= minEntrants)
+            .Where(s => online == null || s.Event.Tournament.IsOnline == online)
             // Postgres sorts nulls first when descending, so push undated sets to the end explicitly.
             .OrderBy(s => s.CompletedAt == null)
             .ThenByDescending(s => s.CompletedAt)
@@ -141,11 +143,11 @@ public static class LookupEndpoints
     /// <summary>
     /// One player's record and most recent sets against anyone, e.g. /api/players/468616/sets
     /// Counts the same way as head-to-head: disqualifications and sets with no recorded winner
-    /// are excluded and counted separately, and minEntrants filters out small events.
+    /// are excluded and counted separately, and minEntrants and online filter the same way.
     /// </summary>
     private static async Task<IResult> GetPlayerSetsAsync(
         long playerId, MatchHistoryDbContext db, CancellationToken ct,
-        int minEntrants = 0, int limit = 20)
+        int minEntrants = 0, bool? online = null, int limit = 20)
     {
         var player = await db.Players
             .Where(p => p.Id == playerId)
@@ -158,7 +160,8 @@ public static class LookupEndpoints
 
         var all = db.Sets
             .Where(s => s.PlayerAId == playerId || s.PlayerBId == playerId)
-            .Where(s => minEntrants <= 0 || s.Event.NumEntrants >= minEntrants);
+            .Where(s => minEntrants <= 0 || s.Event.NumEntrants >= minEntrants)
+            .Where(s => online == null || s.Event.Tournament.IsOnline == online);
 
         // Active players have thousands of sets, so count in the database and load only the newest.
         var counts = await all

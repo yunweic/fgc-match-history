@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { PlayerSet, PlayerSets } from './api'
 import PlayerResult from './PlayerResult'
+import type { Filters } from './matchup'
 
 const win: PlayerSet = {
   id: 100,
@@ -19,7 +20,7 @@ const win: PlayerSet = {
   won: true,
 }
 
-function show(changes: Partial<PlayerSets> = {}, minEntrants = 0) {
+function show(changes: Partial<PlayerSets> = {}, filters: Partial<Filters> = {}) {
   const onPickOpponent = vi.fn()
   render(
     <PlayerResult
@@ -34,7 +35,7 @@ function show(changes: Partial<PlayerSets> = {}, minEntrants = 0) {
         ...changes,
       }}
       side="a"
-      minEntrants={minEntrants}
+      filters={{ minEntrants: 0, venue: 'all', ...filters }}
       onShowAll={vi.fn()}
       onPickOpponent={onPickOpponent}
     />,
@@ -87,7 +88,7 @@ describe('single player result', () => {
   })
 
   test('says what was not counted, and when small events are hidden', () => {
-    show({}, 32)
+    show({}, { minEntrants: 32 })
     expect(screen.getByText(/154 disqualifications, 1 set with no recorded winner/)).toBeTruthy()
     expect(screen.getByText(/Only counting events with 32\+ entrants/)).toBeTruthy()
   })

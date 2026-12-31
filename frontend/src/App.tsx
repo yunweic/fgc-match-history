@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { getHeadToHead, getPlayerSets, type HeadToHead, type PlayerRef, type PlayerSets } from './api'
 import HeadToHeadResult from './HeadToHeadResult'
-import { ENTRANT_CHOICES, readMatchup, writeMatchup, type Matchup } from './matchup'
+import { ENTRANT_CHOICES, readMatchup, writeMatchup, type Matchup, type Venue } from './matchup'
 import PlayerResult from './PlayerResult'
 import PlayerSearch from './PlayerSearch'
 
@@ -18,7 +18,7 @@ export default function App() {
   // Names of players seen so far. The address only has ids.
   const [players, setPlayers] = useState<Record<number, PlayerRef>>({})
   const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const { a, b, minEntrants } = matchup
+  const { a, b, minEntrants, venue } = matchup
   const address = writeMatchup(matchup)
 
   // The browser's Back and Forward buttons change the address; follow along.
@@ -33,14 +33,15 @@ export default function App() {
     const onlyPlayer = a ?? b
     if (onlyPlayer === null) return
     const controller = new AbortController()
+    const filters = { minEntrants, venue }
 
     async function load(player: number) {
       try {
         if (a !== null && b !== null) {
-          const headToHead = await getHeadToHead(a, b, minEntrants, controller.signal)
+          const headToHead = await getHeadToHead(a, b, filters, controller.signal)
           finish({ address, headToHead }, [headToHead.playerA, headToHead.playerB])
         } else {
-          const playerSets = await getPlayerSets(player, minEntrants, controller.signal)
+          const playerSets = await getPlayerSets(player, filters, controller.signal)
           finish({ address, playerSets }, [playerSets.player])
         }
       } catch (e) {
@@ -56,7 +57,7 @@ export default function App() {
 
     void load(onlyPlayer)
     return () => controller.abort()
-  }, [a, b, minEntrants, address])
+  }, [a, b, minEntrants, venue, address])
 
   function pick(side: 'a' | 'b', player: PlayerRef) {
     setPlayers((seen) => ({ ...seen, [player.id]: player }))
@@ -78,7 +79,7 @@ export default function App() {
 
   const somebodyPicked = a !== null || b !== null
   const current = outcome?.address === address ? outcome : null
-  const showAll = () => show({ ...matchup, minEntrants: 0 })
+  const showAll = () => show({ ...matchup, minEntrants: 0, venue: 'all' })
 
   let content: ReactNode
   if (!somebodyPicked) {
@@ -89,14 +90,14 @@ export default function App() {
     content = <p role="alert">{current.error}</p>
   } else if (current.headToHead) {
     content = (
-      <HeadToHeadResult result={current.headToHead} minEntrants={minEntrants} onShowAll={showAll} />
+      <HeadToHeadResult result={current.headToHead} filters={matchup} onShowAll={showAll} />
     )
   } else if (current.playerSets) {
     content = (
       <PlayerResult
         result={current.playerSets}
         side={a !== null ? 'a' : 'b'}
-        minEntrants={minEntrants}
+        filters={matchup}
         onShowAll={showAll}
         onPickOpponent={(opponent) => {
           pick(a !== null ? 'b' : 'a', opponent)
@@ -125,19 +126,32 @@ export default function App() {
         />
       </div>
       {somebodyPicked && (
-        <label className="filter">
-          Event size{' '}
-          <select
-            value={minEntrants}
-            onChange={(event) => show({ ...matchup, minEntrants: Number(event.target.value) })}
-          >
-            {ENTRANT_CHOICES.map((choice) => (
-              <option key={choice} value={choice}>
-                {choice === 0 ? 'All events' : `${choice}+ entrants`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="filters">
+          <label>
+            Event size{' '}
+            <select
+              value={minEntrants}
+              onChange={(event) => show({ ...matchup, minEntrants: Number(event.target.value) })}
+            >
+              {ENTRANT_CHOICES.map((choice) => (
+                <option key={choice} value={choice}>
+                  {choice === 0 ? 'Any size' : `${choice}+ entrants`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Online or offline{' '}
+            <select
+              value={venue}
+              onChange={(event) => show({ ...matchup, venue: event.target.value as Venue })}
+            >
+              <option value="all">Both</option>
+              <option value="online">Online only</option>
+              <option value="offline">Offline only</option>
+            </select>
+          </label>
+        </div>
       )}
       {content}
     </main>

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { HeadToHead, HeadToHeadSet } from './api'
 import HeadToHeadResult from './HeadToHeadResult'
+import type { Filters } from './matchup'
 
 const kula = { id: 1, gamerTag: 'Kula', prefix: null }
 const rino = { id: 2, gamerTag: 'RINO', prefix: null }
@@ -21,7 +22,7 @@ const kulaWin: HeadToHeadSet = {
   winnerId: 1,
 }
 
-function show(changes: Partial<HeadToHead> = {}, minEntrants = 0) {
+function show(changes: Partial<HeadToHead> = {}, filters: Partial<Filters> = {}) {
   const onShowAll = vi.fn()
   render(
     <HeadToHeadResult
@@ -37,7 +38,7 @@ function show(changes: Partial<HeadToHead> = {}, minEntrants = 0) {
         sets: [kulaWin],
         ...changes,
       }}
-      minEntrants={minEntrants}
+      filters={{ minEntrants: 0, venue: 'all', ...filters }}
       onShowAll={onShowAll}
     />,
   )
@@ -120,13 +121,22 @@ describe('head-to-head result', () => {
   })
 
   test('says so when small events are not counted, including for the last meeting', () => {
-    show({}, 64)
+    show({}, { minEntrants: 64 })
     expect(screen.getByText(/Only counting events with 64\+ entrants/)).toBeTruthy()
-    expect(screen.getByText('Last met at an event this size: Dec 11, 2026')).toBeTruthy()
+    expect(screen.getByText('Last met at one of these events: Dec 11, 2026')).toBeTruthy()
+  })
+
+  test.each([
+    [{ venue: 'offline' }, 'Only counting offline events.'],
+    [{ venue: 'online', minEntrants: 32 }, 'Only counting online events with 32+ entrants.'],
+    [{ minEntrants: 16 }, 'Only counting events with 16+ entrants.'],
+  ] satisfies [Partial<Filters>, string][])('describes the filters in words: %o', (filters, words) => {
+    show({}, filters)
+    expect(screen.getByText(/Only counting/).textContent).toBe(`${words} Show all events`)
   })
 
   test('offers to show all events when the filter hides every set', async () => {
-    const { onShowAll } = show({ totalSets: 0, playerAWins: 0, sets: [], lastMet: null }, 64)
+    const { onShowAll } = show({ totalSets: 0, playerAWins: 0, sets: [], lastMet: null }, { minEntrants: 64 })
     expect(screen.getByText(/Only counting events with 64\+ entrants/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Show all events' }))
     expect(onShowAll).toHaveBeenCalledOnce()

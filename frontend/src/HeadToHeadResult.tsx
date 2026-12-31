@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react'
 import type { HeadToHead, HeadToHeadSet, PlayerRef } from './api'
+import type { Filters } from './matchup'
 import { DateText, EventCells, FilterNote, NotCounted, SetCount } from './SetDetails'
 
 interface Props {
   result: HeadToHead
-  minEntrants: number // the filter the result was loaded with; 0 = all events
+  filters: Filters // the filters the result was loaded with
   onShowAll: () => void
 }
 
 /** The full record between two players: big score, when they last met, and the sets. */
-export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Props) {
+export default function HeadToHeadResult({ result, filters, onShowAll }: Props) {
   const { playerA, playerB, sets, totalSets } = result
-  const filterNote = <FilterNote minEntrants={minEntrants} onShowAll={onShowAll} />
+  const isFiltered = filters.minEntrants > 0 || filters.venue !== 'all'
+  const filterNote = <FilterNote filters={filters} onShowAll={onShowAll} />
   const notCounted = <NotCounted dqs={result.dqsExcluded} noWinner={result.noWinnerExcluded} />
 
   if (totalSets === 0) {
@@ -21,7 +23,7 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
           No sets found between {playerA.gamerTag} and {playerB.gamerTag}
         </h2>
         {filterNote}
-        {minEntrants === 0 && (
+        {!isFiltered && (
           <p>They may still have met at an event that is not on start.gg or not loaded here.</p>
         )}
         {notCounted}
@@ -39,13 +41,13 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
         </span>{' '}
         <span>{playerB.gamerTag}</span>
       </h2>
+      {filterNote}
       {result.lastMet && (
         <p className="last-met">
-          {minEntrants > 0 ? 'Last met at an event this size: ' : 'Last met '}
+          {isFiltered ? 'Last met at one of these events: ' : 'Last met '}
           <DateText iso={result.lastMet} />
         </p>
       )}
-      {filterNote}
 
       <table>
         <caption>

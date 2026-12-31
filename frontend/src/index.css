@@ -152,14 +152,16 @@ ul.suggestions {
   flex-shrink: 0;
 }
 
-/* Event size filter */
+/* Filters */
 
-.filter {
-  display: block;
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
   margin-top: 1rem;
 }
 
-.filter select,
+.filters select,
 .filter-note button {
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--line);

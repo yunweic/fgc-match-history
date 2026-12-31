@@ -1,5 +1,6 @@
 // Pieces shared by the head-to-head page and the single player page.
 import type { SetInfo } from './api'
+import type { Filters } from './matchup'
 
 export function DateText({ iso }: { iso: string }) {
   return <>{new Date(iso).toLocaleDateString('en', { dateStyle: 'medium' })}</>
@@ -35,12 +36,14 @@ export function EventCells({ set }: { set: SetInfo }) {
   )
 }
 
-/** Shown whenever small events are hidden, so a filtered score never passes for the full record. */
-export function FilterNote({ minEntrants, onShowAll }: { minEntrants: number; onShowAll: () => void }) {
-  if (minEntrants === 0) return null
+/** Shown whenever a filter is on, so a filtered score never passes for the full record. */
+export function FilterNote({ filters, onShowAll }: { filters: Filters; onShowAll: () => void }) {
+  const { minEntrants, venue } = filters
+  if (minEntrants === 0 && venue === 'all') return null
   return (
     <p className="filter-note">
-      Only counting events with {minEntrants}+ entrants.{' '}
+      Only counting {venue !== 'all' && `${venue} `}events
+      {minEntrants > 0 && ` with ${minEntrants}+ entrants`}.{' '}
       <button type="button" onClick={onShowAll}>
         Show all events
       </button>
