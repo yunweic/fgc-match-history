@@ -1,5 +1,5 @@
 /** Choices for the event size filter. 0 = all events. */
-export const ENTRANT_CHOICES = [0, 16, 32, 64, 128]
+export const ENTRANT_CHOICES = [0, 16, 32, 64]
 
 /** What the page is showing. The address keeps it as ?a=468616&b=2194385&min=64. */
 export interface Matchup {

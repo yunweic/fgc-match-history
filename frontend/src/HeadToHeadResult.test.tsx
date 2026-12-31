@@ -117,8 +117,8 @@ describe('head-to-head result', () => {
   })
 
   test('offers to show all events when the filter hides every set', async () => {
-    const { onShowAll } = show({ totalSets: 0, playerAWins: 0, sets: [], lastMet: null }, 128)
-    expect(screen.getByText(/Only counting events with 128\+ entrants/)).toBeTruthy()
+    const { onShowAll } = show({ totalSets: 0, playerAWins: 0, sets: [], lastMet: null }, 64)
+    expect(screen.getByText(/Only counting events with 64\+ entrants/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Show all events' }))
     expect(onShowAll).toHaveBeenCalledOnce()
   })

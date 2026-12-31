@@ -168,7 +168,7 @@ describe('matchup page', () => {
     expect(screen.queryByRole('heading', { name: 'Kula 5 – 3 RINO' })).toBeNull()
   })
 
-  test.each(['50', '-1', 'abc'])('an unknown filter in a link means all events: %s', (min) => {
+  test.each(['50', '128', '-1', 'abc'])('an unknown filter in a link means all events: %s', (min) => {
     window.history.replaceState(null, '', `/?a=1&b=2&min=${min}`)
     render(<App />)
     expect(filter().value).toBe('0')
