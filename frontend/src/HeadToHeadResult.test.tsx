@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { HeadToHead, HeadToHeadSet } from './api'
 import HeadToHeadResult from './HeadToHeadResult'
 
@@ -20,7 +21,8 @@ const kulaWin: HeadToHeadSet = {
   winnerId: 1,
 }
 
-function show(changes: Partial<HeadToHead> = {}) {
+function show(changes: Partial<HeadToHead> = {}, minEntrants = 0) {
+  const onShowAll = vi.fn()
   render(
     <HeadToHeadResult
       result={{
@@ -35,8 +37,11 @@ function show(changes: Partial<HeadToHead> = {}) {
         sets: [kulaWin],
         ...changes,
       }}
+      minEntrants={minEntrants}
+      onShowAll={onShowAll}
     />,
   )
+  return { onShowAll }
 }
 
 const cells = () => screen.getAllByRole('cell').map((cell) => cell.textContent.replaceAll('\u00a0', ' '))
@@ -98,5 +103,23 @@ describe('head-to-head result', () => {
     expect(screen.getByRole('heading', { name: 'No sets found between Kula and RINO' })).toBeTruthy()
     expect(screen.getByText(/They may still have met/)).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  test('does not mention a filter when all events are counted', () => {
+    show()
+    expect(screen.queryByText(/Only counting/)).toBeNull()
+  })
+
+  test('says so when small events are not counted, including for the last meeting', () => {
+    show({}, 64)
+    expect(screen.getByText(/Only counting events with 64\+ entrants/)).toBeTruthy()
+    expect(screen.getByText('Last met at an event this size: Dec 11, 2026')).toBeTruthy()
+  })
+
+  test('offers to show all events when the filter hides every set', async () => {
+    const { onShowAll } = show({ totalSets: 0, playerAWins: 0, sets: [], lastMet: null }, 128)
+    expect(screen.getByText(/Only counting events with 128\+ entrants/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Show all events' }))
+    expect(onShowAll).toHaveBeenCalledOnce()
   })
 })

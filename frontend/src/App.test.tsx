@@ -28,6 +28,8 @@ function headToHead(a: number, b: number): HeadToHead {
 
 const box = (label: string) => screen.getByRole<HTMLInputElement>('combobox', { name: label })
 
+const filter = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Event size' })
+
 async function pick(label: string, name: string) {
   await userEvent.click(box(label))
   await userEvent.keyboard(name)
@@ -120,5 +122,55 @@ describe('matchup page', () => {
     window.history.replaceState(null, '', `/${link}`)
     render(<App />)
     expect(screen.getByText('Pick two players to see their record.')).toBeTruthy()
+  })
+
+  test('choosing an event size reloads the record and puts the filter in the address', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2')
+    render(<App />)
+    await userEvent.selectOptions(filter(), '64+ entrants')
+    expect(await screen.findByText(/Only counting events with 64\+ entrants/)).toBeTruthy()
+    expect(getHeadToHead).toHaveBeenLastCalledWith(1, 2, 64, expect.anything())
+    expect(window.location.search).toBe('?a=1&b=2&min=64')
+  })
+
+  test('opening a shared link with a filter applies it', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2&min=32')
+    render(<App />)
+    await screen.findByText(/Only counting events with 32\+ entrants/)
+    expect(filter().value).toBe('32')
+  })
+
+  test('the filter stays on when another player is picked', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2&min=32')
+    render(<App />)
+    await pick('Player 2', 'Lokof')
+    expect(window.location.search).toBe('?a=1&b=3&min=32')
+  })
+
+  test('Show all events and Back both change the filter', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2&min=32')
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Show all events' }))
+    expect(window.location.search).toBe('?a=1&b=2')
+    expect(filter().value).toBe('0')
+    act(() => window.history.back())
+    await screen.findByText(/Only counting events with 32\+ entrants/)
+    expect(filter().value).toBe('32')
+  })
+
+  test('hides the old score while a new filter loads', async () => {
+    window.history.replaceState(null, '', '/?a=1&b=2')
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Kula 5 – 3 RINO' })
+    vi.mocked(getHeadToHead).mockReturnValue(new Promise(() => {})) // never answers
+    await userEvent.selectOptions(filter(), '64+ entrants')
+    expect(screen.getByText('Loading…')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Kula 5 – 3 RINO' })).toBeNull()
+  })
+
+  test.each(['50', '-1', 'abc'])('an unknown filter in a link means all events: %s', (min) => {
+    window.history.replaceState(null, '', `/?a=1&b=2&min=${min}`)
+    render(<App />)
+    expect(filter().value).toBe('0')
   })
 })
