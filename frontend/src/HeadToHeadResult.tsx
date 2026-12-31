@@ -41,7 +41,8 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
       <h2 className="score">
         <span>{playerA.gamerTag}</span>{' '}
         <span className="numbers">
-          {result.playerAWins} – {result.playerBWins}
+          <span className="player-a">{result.playerAWins}</span> –{' '}
+          <span className="player-b">{result.playerBWins}</span>
         </span>{' '}
         <span>{playerB.gamerTag}</span>
       </h2>
@@ -75,7 +76,12 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
                 <a href={`https://www.start.gg/${set.tournamentSlug}`} target="_blank" rel="noreferrer">
                   {set.tournament}
                 </a>
-                <div className="muted">{describeEvent(set)}</div>
+                <div className="muted">
+                  <span className={set.isOnline ? 'tag' : 'tag offline'}>
+                    {set.isOnline ? 'Online' : 'Offline'}
+                  </span>{' '}
+                  {describeEvent(set)}
+                </div>
               </td>
               <td>{set.round}</td>
               <td>{describeWinner(set, playerA, playerB)}</td>
@@ -92,24 +98,23 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en', { dateStyle: 'medium' })
 }
 
-/** e.g. "KOF XV Singles · Online · 20 entrants" */
+/** e.g. "20 entrants · KOF XV Singles" */
 function describeEvent(set: HeadToHeadSet): string {
-  const parts = [set.event, set.isOnline ? 'Online' : 'Offline']
-  if (set.eventEntrants !== null) parts.push(`${set.eventEntrants} entrants`)
-  return parts.join(' · ')
+  return set.eventEntrants === null ? set.event : `${set.eventEntrants} entrants · ${set.event}`
 }
 
 /** e.g. "Kula won 3 – 1". The winner's score comes first; some sets have no score. */
 function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerRef): ReactNode {
   const aWon = set.winnerId === playerA.id
   const winner = aWon ? playerA : playerB
-  if (set.playerAScore === null || set.playerBScore === null) return `${winner.gamerTag} won`
+  const name = <span className={aWon ? 'winner player-a' : 'winner player-b'}>{winner.gamerTag}</span>
+  if (set.playerAScore === null || set.playerBScore === null) return <>{name} won</>
   const [won, lost] = aWon
     ? [set.playerAScore, set.playerBScore]
     : [set.playerBScore, set.playerAScore]
   return (
     <>
-      {winner.gamerTag} won{' '}
+      {name} won{' '}
       <span className="set-score">
         {won} – {lost}
       </span>
