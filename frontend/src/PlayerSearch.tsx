@@ -8,6 +8,7 @@ interface Props {
   label: string
   player: PlayerRef | null
   onPick: (player: PlayerRef) => void
+  onClear: () => void
 }
 
 /** What came back for one search text, so old answers are never shown for newer text. */
@@ -17,7 +18,7 @@ interface Outcome {
   error: string | null
 }
 
-export default function PlayerSearch({ label, player, onPick }: Props) {
+export default function PlayerSearch({ label, player, onPick, onClear }: Props) {
   // null = not typing, so the box shows the picked player.
   const [typed, setTyped] = useState<string | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -72,6 +73,12 @@ export default function PlayerSearch({ label, player, onPick }: Props) {
     close()
   }
 
+  // Emptying the box and leaving it removes the player.
+  function handleBlur() {
+    if (typed !== null && search === '' && player) onClear()
+    close()
+  }
+
   function handleKeyDown(event: KeyboardEvent) {
     // Enter also confirms Japanese/Chinese/Korean input; that must not pick a player.
     if (event.nativeEvent.isComposing) return
@@ -117,10 +124,23 @@ export default function PlayerSearch({ label, player, onPick }: Props) {
             event.currentTarget.focus()
             event.currentTarget.select()
           }}
-          onBlur={close}
+          onBlur={handleBlur}
           onKeyDown={handleKeyDown}
         />
       </label>
+      {player && typed === null && (
+        <button
+          type="button"
+          className="clear"
+          aria-label={`Clear ${label}`}
+          onClick={() => {
+            onClear()
+            inputRef.current?.focus()
+          }}
+        >
+          ×
+        </button>
+      )}
       {options.length > 0 && (
         <ul id={listId} role="listbox" aria-label={`${label} suggestions`} className="suggestions">
           {options.map((option, index) => (
