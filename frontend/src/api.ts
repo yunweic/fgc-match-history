@@ -6,6 +6,10 @@ export interface PlayerRef {
   prefix: string | null
 }
 
+export interface PlayerSummary extends PlayerRef {
+  setCount: number
+}
+
 export interface HeadToHeadSet {
   id: number
   completedAt: string | null
@@ -40,6 +44,11 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     throw new Error(body?.error ?? `The API is not responding (HTTP ${response.status}).`)
   }
   return response.json()
+}
+
+export function searchPlayers(search: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ search, limit: '8' })
+  return getJson<PlayerSummary[]>(`/api/players?${query}`, signal)
 }
 
 export function getHeadToHead(playerA: number, playerB: number, signal?: AbortSignal) {
