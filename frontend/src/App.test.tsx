@@ -56,14 +56,14 @@ describe('matchup page', () => {
     render(<App />)
     await pick('Player 1', 'Kula')
     await pick('Player 2', 'RINO')
-    expect(await screen.findByText('Kula 5 – 3 RINO')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Kula 5 – 3 RINO' })).toBeTruthy()
     expect(window.location.search).toBe('?a=1&b=2')
   })
 
   test('opening a shared link shows the score and fills in both names', async () => {
     window.history.replaceState(null, '', '/?a=1&b=2')
     render(<App />)
-    expect(await screen.findByText('Kula 5 – 3 RINO')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Kula 5 – 3 RINO' })).toBeTruthy()
     expect(box('Player 1').value).toBe('Kula')
     expect(box('Player 2').value).toBe('RINO')
   })
@@ -71,11 +71,11 @@ describe('matchup page', () => {
   test('Back returns to the previous matchup', async () => {
     window.history.replaceState(null, '', '/?a=1&b=2')
     render(<App />)
-    await screen.findByText('Kula 5 – 3 RINO')
+    await screen.findByRole('heading', { name: 'Kula 5 – 3 RINO' })
     await pick('Player 2', 'Lokof')
-    await screen.findByText('Kula 5 – 3 Lokof')
+    await screen.findByRole('heading', { name: 'Kula 5 – 3 Lokof' })
     act(() => window.history.back())
-    expect(await screen.findByText('Kula 5 – 3 RINO')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Kula 5 – 3 RINO' })).toBeTruthy()
     expect(box('Player 2').value).toBe('RINO')
   })
 
@@ -101,11 +101,11 @@ describe('matchup page', () => {
   test('hides the old score while a new matchup loads', async () => {
     window.history.replaceState(null, '', '/?a=1&b=2')
     render(<App />)
-    await screen.findByText('Kula 5 – 3 RINO')
+    await screen.findByRole('heading', { name: 'Kula 5 – 3 RINO' })
     vi.mocked(getHeadToHead).mockReturnValue(new Promise(() => {})) // never answers
     await pick('Player 2', 'Lokof')
     expect(screen.getByText('Loading…')).toBeTruthy()
-    expect(screen.queryByText('Kula 5 – 3 RINO')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Kula 5 – 3 RINO' })).toBeNull()
   })
 
   test('shows the message from the API when the matchup is not possible', async () => {

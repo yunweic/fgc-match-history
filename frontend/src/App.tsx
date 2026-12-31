@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getHeadToHead, type HeadToHead, type PlayerRef } from './api'
+import HeadToHeadResult from './HeadToHeadResult'
 import { readMatchup } from './matchup'
 import PlayerSearch from './PlayerSearch'
 
@@ -73,12 +74,7 @@ export default function App() {
       {!bothPicked && <p>Pick two players to see their record.</p>}
       {bothPicked && !current && <p>Loading…</p>}
       {current?.error && <p role="alert">{current.error}</p>}
-      {current?.result && (
-        <p className="score">
-          {current.result.playerA.gamerTag} {current.result.playerAWins} –{' '}
-          {current.result.playerBWins} {current.result.playerB.gamerTag}
-        </p>
-      )}
+      {current?.result && <HeadToHeadResult result={current.result} />}
     </main>
   )
 }
