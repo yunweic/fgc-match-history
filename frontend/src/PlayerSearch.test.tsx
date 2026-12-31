@@ -11,7 +11,7 @@ const kulo = { id: 2, gamerTag: 'Kulo', prefix: null, setCount: 1 }
 
 function setup() {
   const onPick = vi.fn()
-  render(<PlayerSearch label="Player 1" player={null} onPick={onPick} />)
+  render(<PlayerSearch label="Player 1" player={null} onPick={onPick} onClear={vi.fn()} />)
   return { onPick, box: screen.getByRole<HTMLInputElement>('combobox') }
 }
 

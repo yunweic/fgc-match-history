@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { HeadToHead, HeadToHeadSet, PlayerRef } from './api'
+import { DateText, EventCells, FilterNote, NotCounted, SetCount } from './SetDetails'
 
 interface Props {
   result: HeadToHead
@@ -10,17 +11,8 @@ interface Props {
 /** The full record between two players: big score, when they last met, and the sets. */
 export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Props) {
   const { playerA, playerB, sets, totalSets } = result
-  const excluded = describeExcluded(result)
-
-  // Never let a filtered score pass for the full record.
-  const filterNote = minEntrants > 0 && (
-    <p className="filter-note">
-      Only counting events with {minEntrants}+ entrants.{' '}
-      <button type="button" onClick={onShowAll}>
-        Show all events
-      </button>
-    </p>
-  )
+  const filterNote = <FilterNote minEntrants={minEntrants} onShowAll={onShowAll} />
+  const notCounted = <NotCounted dqs={result.dqsExcluded} noWinner={result.noWinnerExcluded} />
 
   if (totalSets === 0) {
     return (
@@ -28,10 +20,11 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
         <h2>
           No sets found between {playerA.gamerTag} and {playerB.gamerTag}
         </h2>
-        {filterNote || (
+        {filterNote}
+        {minEntrants === 0 && (
           <p>They may still have met at an event that is not on start.gg or not loaded here.</p>
         )}
-        {excluded && <p className="muted">{excluded}</p>}
+        {notCounted}
       </section>
     )
   }
@@ -49,16 +42,14 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
       {result.lastMet && (
         <p className="last-met">
           {minEntrants > 0 ? 'Last met at an event this size: ' : 'Last met '}
-          {formatDate(result.lastMet)}
+          <DateText iso={result.lastMet} />
         </p>
       )}
       {filterNote}
 
       <table>
         <caption>
-          {sets.length < totalSets
-            ? `Showing the ${sets.length} most recent of ${totalSets} sets`
-            : `${totalSets} ${totalSets === 1 ? 'set' : 'sets'}, most recent first`}
+          <SetCount shown={sets.length} total={totalSets} />
         </caption>
         <thead>
           <tr>
@@ -71,36 +62,15 @@ export default function HeadToHeadResult({ result, minEntrants, onShowAll }: Pro
         <tbody>
           {sets.map((set) => (
             <tr key={set.id}>
-              <td className="date">{set.completedAt ? formatDate(set.completedAt) : 'Unknown'}</td>
-              <td className="tournament">
-                <a href={`https://www.start.gg/${set.tournamentSlug}`} target="_blank" rel="noreferrer">
-                  {set.tournament}
-                </a>
-                <div className="muted">
-                  <span className={set.isOnline ? 'tag' : 'tag offline'}>
-                    {set.isOnline ? 'Online' : 'Offline'}
-                  </span>{' '}
-                  {describeEvent(set)}
-                </div>
-              </td>
-              <td>{set.round}</td>
+              <EventCells set={set} />
               <td>{describeWinner(set, playerA, playerB)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {excluded && <p className="muted">{excluded}</p>}
+      {notCounted}
     </section>
   )
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en', { dateStyle: 'medium' })
-}
-
-/** e.g. "20 entrants · KOF XV Singles" */
-function describeEvent(set: HeadToHeadSet): string {
-  return set.eventEntrants === null ? set.event : `${set.eventEntrants} entrants · ${set.event}`
 }
 
 /** e.g. "Kula won 3 – 1". The winner's score comes first; some sets have no score. */
@@ -120,16 +90,4 @@ function describeWinner(set: HeadToHeadSet, playerA: PlayerRef, playerB: PlayerR
       </span>
     </>
   )
-}
-
-/** e.g. "Not counted: 5 disqualifications, 1 set with no recorded winner." */
-function describeExcluded({ dqsExcluded, noWinnerExcluded }: HeadToHead): string | null {
-  const parts: string[] = []
-  if (dqsExcluded > 0) {
-    parts.push(`${dqsExcluded} ${dqsExcluded === 1 ? 'disqualification' : 'disqualifications'}`)
-  }
-  if (noWinnerExcluded > 0) {
-    parts.push(`${noWinnerExcluded} ${noWinnerExcluded === 1 ? 'set' : 'sets'} with no recorded winner`)
-  }
-  return parts.length > 0 ? `Not counted: ${parts.join(', ')}.` : null
 }

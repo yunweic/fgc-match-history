@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react'
-import { getHeadToHead, type HeadToHead, type PlayerRef } from './api'
+import { useEffect, useState, type ReactNode } from 'react'
+import { getHeadToHead, getPlayerSets, type HeadToHead, type PlayerRef, type PlayerSets } from './api'
 import HeadToHeadResult from './HeadToHeadResult'
 import { ENTRANT_CHOICES, readMatchup, writeMatchup, type Matchup } from './matchup'
+import PlayerResult from './PlayerResult'
 import PlayerSearch from './PlayerSearch'
 
-/** What came back for one matchup and filter, so an old score is never shown for a new choice. */
+/** What came back for one address, so an old result is never shown for a new choice. */
 interface Outcome {
-  a: number
-  b: number
-  minEntrants: number
-  result: HeadToHead | null
-  error: string | null
+  address: string
+  headToHead?: HeadToHead // two players picked
+  playerSets?: PlayerSets // one player picked
+  error?: string
 }
 
 export default function App() {
@@ -19,6 +19,7 @@ export default function App() {
   const [players, setPlayers] = useState<Record<number, PlayerRef>>({})
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const { a, b, minEntrants } = matchup
+  const address = writeMatchup(matchup)
 
   // The browser's Back and Forward buttons change the address; follow along.
   useEffect(() => {
@@ -27,40 +28,83 @@ export default function App() {
     return () => window.removeEventListener('popstate', followAddress)
   }, [])
 
-  // Load the head-to-head whenever both players are picked or the filter changes.
+  // Load the head-to-head for two players, or the match history for one.
   useEffect(() => {
-    if (a === null || b === null) return
+    const onlyPlayer = a ?? b
+    if (onlyPlayer === null) return
     const controller = new AbortController()
-    getHeadToHead(a, b, minEntrants, controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return
-        setOutcome({ a, b, minEntrants, result, error: null })
-        setPlayers((seen) => ({ ...seen, [a]: result.playerA, [b]: result.playerB }))
-      })
-      .catch((e: Error) => {
-        if (controller.signal.aborted) return
-        setOutcome({ a, b, minEntrants, result: null, error: e.message })
-      })
+
+    async function load(player: number) {
+      try {
+        if (a !== null && b !== null) {
+          const headToHead = await getHeadToHead(a, b, minEntrants, controller.signal)
+          finish({ address, headToHead }, [headToHead.playerA, headToHead.playerB])
+        } else {
+          const playerSets = await getPlayerSets(player, minEntrants, controller.signal)
+          finish({ address, playerSets }, [playerSets.player])
+        }
+      } catch (e) {
+        finish({ address, error: (e as Error).message }, [])
+      }
+    }
+
+    function finish(next: Outcome, seenNow: PlayerRef[]) {
+      if (controller.signal.aborted) return
+      setOutcome(next)
+      setPlayers((seen) => ({ ...seen, ...Object.fromEntries(seenNow.map((p) => [p.id, p])) }))
+    }
+
+    void load(onlyPlayer)
     return () => controller.abort()
-  }, [a, b, minEntrants])
+  }, [a, b, minEntrants, address])
 
   function pick(side: 'a' | 'b', player: PlayerRef) {
     setPlayers((seen) => ({ ...seen, [player.id]: player }))
     show({ ...matchup, [side]: player.id })
   }
 
-  /** Switches to another matchup or filter, and records it in the address. */
+  function clear(side: 'a' | 'b') {
+    show({ ...matchup, [side]: null })
+  }
+
+  /** Switches to other players or another filter, and records it in the address. */
   function show(next: Matchup) {
     setMatchup(next)
-    const changed = next.a !== a || next.b !== b || next.minEntrants !== minEntrants
-    if (changed && next.a !== null && next.b !== null) {
-      window.history.pushState(null, '', writeMatchup(next))
+    const nextAddress = writeMatchup(next)
+    if (nextAddress !== address) {
+      window.history.pushState(null, '', window.location.pathname + nextAddress)
     }
   }
 
-  const bothPicked = a !== null && b !== null
-  const current = 
-    outcome?.a === a && outcome?.b === b && outcome?.minEntrants === minEntrants ? outcome : null
+  const somebodyPicked = a !== null || b !== null
+  const current = outcome?.address === address ? outcome : null
+  const showAll = () => show({ ...matchup, minEntrants: 0 })
+
+  let content: ReactNode
+  if (!somebodyPicked) {
+    content = <p>Pick a player to see their match history. Add a second to see their head-to-head.</p>
+  } else if (!current) {
+    content = <p>Loading…</p>
+  } else if (current.error) {
+    content = <p role="alert">{current.error}</p>
+  } else if (current.headToHead) {
+    content = (
+      <HeadToHeadResult result={current.headToHead} minEntrants={minEntrants} onShowAll={showAll} />
+    )
+  } else if (current.playerSets) {
+    content = (
+      <PlayerResult
+        result={current.playerSets}
+        side={a !== null ? 'a' : 'b'}
+        minEntrants={minEntrants}
+        onShowAll={showAll}
+        onPickOpponent={(opponent) => {
+          pick(a !== null ? 'b' : 'a', opponent)
+          window.scrollTo(0, 0)
+        }}
+      />
+    )
+  }
 
   return (
     <main>
@@ -71,14 +115,16 @@ export default function App() {
           label="Player 1"
           player={a === null ? null : (players[a] ?? null)}
           onPick={(player) => pick('a', player)}
+          onClear={() => clear('a')}
         />
         <PlayerSearch
-          label="Player 2"
+          label="Player 2 (optional)"
           player={b === null ? null : (players[b] ?? null)}
           onPick={(player) => pick('b', player)}
+          onClear={() => clear('b')}
         />
       </div>
-      {bothPicked && (
+      {somebodyPicked && (
         <label className="filter">
           Event size{' '}
           <select
@@ -93,16 +139,7 @@ export default function App() {
           </select>
         </label>
       )}
-      {!bothPicked && <p>Pick two players to see their record.</p>}
-      {bothPicked && !current && <p>Loading…</p>}
-      {current?.error && <p role="alert">{current.error}</p>}
-      {current?.result && (
-        <HeadToHeadResult
-          result={current.result}
-          minEntrants={minEntrants}
-          onShowAll={() => show({ ...matchup, minEntrants: 0 })}
-        />
-      )}
+      {content}
     </main>
   )
 }

@@ -8,6 +8,7 @@ public static class LookupEndpoints
     public static void MapLookupEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/players", SearchPlayersAsync);
+        app.MapGet("/api/players/{playerId:long}/sets", GetPlayerSetsAsync);
         app.MapGet("/api/head-to-head", GetHeadToHeadAsync);
     }
 
@@ -137,6 +138,76 @@ public static class LookupEndpoints
             Sets: sets));
     }
 
+    /// <summary>
+    /// One player's record and most recent sets against anyone, e.g. /api/players/468616/sets
+    /// Counts the same way as head-to-head: disqualifications and sets with no recorded winner
+    /// are excluded and counted separately, and minEntrants filters out small events.
+    /// </summary>
+    private static async Task<IResult> GetPlayerSetsAsync(
+        long playerId, MatchHistoryDbContext db, CancellationToken ct,
+        int minEntrants = 0, int limit = 20)
+    {
+        var player = await db.Players
+            .Where(p => p.Id == playerId)
+            .Select(p => new PlayerRef(p.Id, p.GamerTag, p.Prefix))
+            .FirstOrDefaultAsync(ct);
+        if (player is null)
+        {
+            return Results.NotFound(new { error = "Player was not found." });
+        }
+
+        var all = db.Sets
+            .Where(s => s.PlayerAId == playerId || s.PlayerBId == playerId)
+            .Where(s => minEntrants <= 0 || s.Event.NumEntrants >= minEntrants);
+
+        // Active players have thousands of sets, so count in the database and load only the newest.
+        var counts = await all
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Wins = g.Count(s => !s.IsDq && s.WinnerId == playerId),
+                Losses = g.Count(s => !s.IsDq && s.WinnerId != null && s.WinnerId != playerId),
+                Dqs = g.Count(s => s.IsDq),
+                NoWinner = g.Count(s => !s.IsDq && s.WinnerId == null),
+            })
+            .FirstOrDefaultAsync(ct);
+
+        var sets = await all
+            .Where(s => !s.IsDq && s.WinnerId != null)
+            .OrderBy(s => s.CompletedAt == null)
+            .ThenByDescending(s => s.CompletedAt)
+            .ThenByDescending(s => s.Id)
+            .Take(Math.Clamp(limit, 1, 200))
+            .Select(s => new PlayerSet(
+                s.Id,
+                s.CompletedAt,
+                s.Event.Tournament.Name,
+                s.Event.Tournament.Slug,
+                s.Event.Name,
+                s.Event.NumEntrants,
+                s.Event.Tournament.IsOnline,
+                s.RoundText,
+                // An opponent without a start.gg account has no player row, only the name on the set.
+                s.PlayerAId == playerId
+                    ? new OpponentRef(s.PlayerBId, s.PlayerB != null ? s.PlayerB.GamerTag : s.PlayerBName, s.PlayerB!.Prefix)
+                    : new OpponentRef(s.PlayerAId, s.PlayerA != null ? s.PlayerA.GamerTag : s.PlayerAName, s.PlayerA!.Prefix),
+                s.PlayerAId == playerId ? s.PlayerAScore : s.PlayerBScore,
+                s.PlayerAId == playerId ? s.PlayerBScore : s.PlayerAScore,
+                s.WinnerId == playerId))
+            .ToListAsync(ct);
+
+        var wins = counts?.Wins ?? 0;
+        var losses = counts?.Losses ?? 0;
+        return Results.Ok(new PlayerSetsResponse(
+            player,
+            TotalSets: wins + losses,
+            Wins: wins,
+            Losses: losses,
+            DqsExcluded: counts?.Dqs ?? 0,
+            NoWinnerExcluded: counts?.NoWinner ?? 0,
+            Sets: sets));
+    }
+
     // Make %, _ and \ in user input match literally instead of acting as wildcards.
     private static string EscapeLike(string value) =>
         value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
@@ -169,3 +240,29 @@ public sealed record HeadToHeadResponse(
     int NoWinnerExcluded,
     DateTimeOffset? LastMet,
     List<HeadToHeadSet> Sets);
+
+/// <summary>Id is null when the opponent has no start.gg account.</summary>
+public sealed record OpponentRef(long? Id, string GamerTag, string? Prefix);
+
+public sealed record PlayerSet(
+    long Id,
+    DateTimeOffset? CompletedAt,
+    string Tournament,
+    string TournamentSlug,
+    string Event,
+    int? EventEntrants,
+    bool IsOnline,
+    string? Round,
+    OpponentRef Opponent,
+    int? PlayerScore,
+    int? OpponentScore,
+    bool Won);
+
+public sealed record PlayerSetsResponse(
+    PlayerRef Player,
+    int TotalSets,
+    int Wins,
+    int Losses,
+    int DqsExcluded,
+    int NoWinnerExcluded,
+    List<PlayerSet> Sets);

@@ -18,7 +18,7 @@ Early work in progress.
 | Postgres schema (players, tournaments, events, sets) | Working |
 | Ingestion of tournaments and sets from start.gg | Working |
 | Player search and head-to-head API | Working |
-| Web UI: pick two players, see their record and recent sets, filter by event size | Working |
+| Web UI: match history for one player, head-to-head for two, filter by event size | Working |
 
 ## Design
 
@@ -85,6 +85,8 @@ dotnet run
 Then try:
 
 - `http://localhost:5153/api/players?search=kula`: player search, tolerates typos
+- `http://localhost:5153/api/players/468616/sets`: one player's record and most recent
+  sets. Also takes `minEntrants`.
 - `http://localhost:5153/api/head-to-head?playerA=468616&playerB=2194385`: record
   and sets between two players, using ids from the search. Add `minEntrants` to
   ignore small events. DQs and sets without a winner are counted separately.

@@ -10,7 +10,8 @@ export interface PlayerSummary extends PlayerRef {
   setCount: number
 }
 
-export interface HeadToHeadSet {
+/** When and where a set was played. */
+export interface SetInfo {
   id: number
   completedAt: string | null
   tournament: string
@@ -19,6 +20,9 @@ export interface HeadToHeadSet {
   eventEntrants: number | null
   isOnline: boolean
   round: string | null
+}
+
+export interface HeadToHeadSet extends SetInfo {
   playerAScore: number | null
   playerBScore: number | null
   winnerId: number | null
@@ -36,6 +40,23 @@ export interface HeadToHead {
   sets: HeadToHeadSet[]
 }
 
+export interface PlayerSet extends SetInfo {
+  opponent: { id: number | null; gamerTag: string; prefix: string | null } // no id: no start.gg account
+  playerScore: number | null
+  opponentScore: number | null
+  won: boolean
+}
+
+export interface PlayerSets {
+  player: PlayerRef
+  totalSets: number
+  wins: number
+  losses: number
+  dqsExcluded: number
+  noWinnerExcluded: number
+  sets: PlayerSet[]
+}
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
   if (!response.ok) {
@@ -49,6 +70,14 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 export function searchPlayers(search: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ search, limit: '8' })
   return getJson<PlayerSummary[]>(`/api/players?${query}`, signal)
+}
+
+export function getPlayerSets(
+  player: number,
+  minEntrants: number, // 0 = all events
+  signal?: AbortSignal,
+) {
+  return getJson<PlayerSets>(`/api/players/${player}/sets?minEntrants=${minEntrants}`, signal)
 }
 
 export function getHeadToHead(
